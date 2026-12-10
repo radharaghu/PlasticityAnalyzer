@@ -52,6 +52,23 @@ Two things the re-analysis added, both only possible because the authors deposit
 - **A quality check nobody reported.** 35 of 107 slices drift more than 10% during baseline with a significant trend. The conclusions survive excluding them (*Scn2a* 185 vs 119%, p = 0.016; *Fmr1* 149 vs 64%, p < 0.001), which is worth knowing.
 - **An independent sanity check that passed.** Paired-pulse facilitation peaks at 50 ms, the textbook value for this synapse. Nothing in the code expects that.
 
+### The check I trust most
+
+The same deposit holds **perirhinal cortex** recordings — a different region, a different layer, different electrodes. Running the identical measurement over both:
+
+![Paired-pulse facilitation in two regions](docs/images/ppr_regions.png)
+
+Paired-pulse ratio is an inverse readout of presynaptic **release probability**: a terminal that released little on the first pulse still has vesicles, plus residual calcium to use them, so it facilitates. The two regions differ on both axes:
+
+- **Height** — Schaffer collaterals facilitate to 1.67, perirhinal terminals to 1.15. SC–CA1 is the classic low-release-probability, highly modifiable synapse; perirhinal terminals release more reliably on the first pulse and have less room left.
+- **Peak position** — 50 ms vs 25 ms. Residual calcium is cleared about twice as fast in the perirhinal terminal. By 200 ms perirhinal synapses have crossed into outright depression while hippocampal ones are still facilitating.
+
+Nothing in the code knows what a brain region is. It recovered the textbook hippocampal value and a different, internally consistent perirhinal one from the same five lines of analysis — which is the strongest evidence available that the pipeline measures biology rather than reproducing my assumptions.
+
+```bash
+python examples/ppr_regions.py --data <unzipped Dryad folder>
+```
+
 Reproduce it:
 
 ```bash
