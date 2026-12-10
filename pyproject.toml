@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plasticity-analyzer"
+version = "0.1.0"
+description = "Synaptic plasticity analysis for field recordings: fEPSP slope, LTP/LTD time courses, paired-pulse ratio and two-pathway synaptic tagging and capture"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["neuroscience", "electrophysiology", "LTP", "LTD", "fEPSP", "synaptic plasticity", "synaptic tagging"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "numpy>=1.21",
+    "scipy>=1.7",
+    "pandas>=1.3",
+    "matplotlib>=3.5",
+]
+
+[project.optional-dependencies]
+abf = ["pyabf>=2.3"]
+dev = ["pytest>=7", "pyflakes>=3"]
+
+[project.scripts]
+plasticity-analyzer = "plasticity_analyzer.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["plasticity_analyzer*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
