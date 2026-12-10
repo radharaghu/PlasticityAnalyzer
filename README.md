@@ -20,6 +20,14 @@ A synapse that is used strongly gets stronger, and stays that way. That persiste
 
 **Synaptic tagging and capture** is the phenomenon that makes question 3 interesting. A *weak* stimulus sets a short-lived molecular "tag" but makes no new proteins, so its potentiation fades. A *strong* stimulus to a **different** pathway in the same neurons triggers cell-wide protein synthesis. If the two happen close enough in time, the weak pathway captures those proteins and its potentiation becomes permanent — a cellular model of how a trivial event is remembered when something important happens nearby.
 
+![The capture window](docs/images/capture_window.gif)
+
+*Sweeping the interval between the two inductions. **Top** what the experimenter measures. **Bottom** what the model says is underneath: the weak pathway's tag (red) and the cell-wide proteins (teal), shaded where they overlap. **Right** the resulting window. As the strong input moves away in time the overlap shrinks, and late potentiation collapses once it falls below threshold — sharply, not gradually, which is what the experiments show. The window is asymmetric: a tag set* after *the proteins exist can still use them.*
+
+```bash
+python examples/capture_window_gif.py        # --tau-tag 30 narrows the window
+```
+
 ![Synaptic tagging and capture](docs/images/hero_stc.png)
 
 *Simulated with the package's tag-and-protein model (published parameters, not recordings). **A** Weak input 30 min before strong: rescued. **B** 2.5 h apart: the tag has decayed, no rescue. **C** Protein synthesis blocked: nothing to capture. **D** The prediction — capture should fail beyond about +60 min, and the window is asymmetric, because a tag set *after* the proteins exist can still use them.*
