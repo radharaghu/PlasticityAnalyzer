@@ -69,6 +69,29 @@ Nothing in the code knows what a brain region is. It recovered the textbook hipp
 python examples/ppr_regions.py --data <unzipped Dryad folder>
 ```
 
+### A second lab, a second preparation
+
+Reproducing one deposit could mean the analysis was tuned to that deposit. So the pipeline was run against an unrelated dataset — [GluN2A knockout LTP in **organotypic** hippocampal slices](https://doi.org/10.6084/m9.figshare.6941474) (19 slices, 8 wild-type and 11 knockout). Different lab, different mouse line, different preparation, different file format, different binning. *(GluN2A is an NMDA-receptor subunit; NMDA receptors are the coincidence detector that triggers LTP, and GluN2A-containing ones carry the faster, briefer calcium signal.)*
+
+Nothing in the analysis was changed. The only new code was an Excel reader, because the file format is genuinely different.
+
+![GluN2A validation](docs/images/validation_glun2a.png)
+
+| | wild-type | GluN2A KO | |
+|---|---|---|---|
+| early LTP, 2–12 min | 190 ± 8% | 164 ± 7% | p = 0.031 |
+| late LTP, 50–60 min | 155 ± 4% | 147 ± 7% | p = 0.32 |
+| basal transmission, 70 µA | 1.75 mV/ms | 1.14 mV/ms | — |
+
+The knockouts induce less LTP and have markedly weaker basal transmission, but the two groups converge by an hour — the deficit is in induction and early maintenance rather than in late maintenance. Two further things are worth noting:
+
+- **The quality check discriminates.** It flagged 35 of 107 slices in the acute-slice deposit and **0 of 19** here. A check that flagged everything would be useless; this one separates a noisy dataset from a clean one.
+- **It is a different kind of conclusion.** Here the pipeline reports a *dissociation* between early and late LTP, which the Keith dataset never required it to express. The analysis was not shaped around either answer.
+
+```bash
+python examples/validate_glun2a.py --data <folder holding LTP_and_IO.xlsx>
+```
+
 Reproduce it:
 
 ```bash
@@ -94,6 +117,14 @@ slice_id  group    induction    baseline_drift_pct  baseline_stable  20-30 min  
 slice01   control  theta_burst               -5.38             True     152.99     151.41  LTP
 slice03   drug     theta_burst                1.54             True      72.54      71.22  LTD
 ```
+
+**Write a reproducible report** — one self-contained HTML file per experiment:
+
+```bash
+plasticity-analyzer report recordings/ -o report.html
+```
+
+Alongside the figure and the tables it records the analysis parameters, the package and library versions, and a **SHA-256 of every input file**. Two reports built from the same inputs with the same parameters are byte-identical apart from their timestamp, which is enforced by a test — so a disagreement between two reports is always traceable to either the data or the settings, never to ambiguity about what was run.
 
 **See the tagging analysis** on simulated data, with no files needed:
 
@@ -123,13 +154,14 @@ print(summarize(rec))          # LTP/LTD call with window means
 | **Input–output** | fEPSP per unit fibre volley — synaptic gain, independent of electrode placement |
 | **Two pathways** | tagging and capture: captured or not, with the numbers behind the verdict |
 | **Protocols** | WTET, STET, TBS, LFS, weak/strong LFS — a registry, so adding one is one entry |
-| **Formats** | `.abf` (pyABF), tidy CSV slope tables, wide per-slice deposits |
+| **Formats** | `.abf` (pyABF), tidy CSV slope tables, wide per-slice deposits, Excel workbooks |
+| **Reporting** | self-contained HTML with the parameters, versions and input checksums |
 
 ## Design
 
 ```
 plasticity_analyzer/
-├── io/          abf.py, slope_table.py, wide_table.py
+├── io/          abf.py, slope_table.py, wide_table.py, excel.py
 ├── core/        recording.py  the data model: values over time + events
 │                field.py      per-sweep measures
 │                timecourse.py normalise, bin, QC, window comparison
@@ -137,7 +169,8 @@ plasticity_analyzer/
 │                ppr.py  io_curve.py  stc.py  capture_model.py
 ├── utils/       synthetic.py (data with known answers), stats.py
 ├── viz/         figures.py
-└── analyze.py   folder -> results table
+├── analyze.py   folder -> results table
+└── report.py    folder -> self-contained, checksummed HTML report
 ```
 
 Two decisions shape everything else:
@@ -148,7 +181,7 @@ Two decisions shape everything else:
 ## Tests
 
 ```bash
-pytest -q      # 57 tests
+pytest -q      # 71 tests
 ```
 
 The tests use **synthetic data with exactly known answers** — a sweep built to have a slope of exactly −0.8 mV/ms must measure −0.8; sweeps built at 150% of baseline must be called LTP at 150%. This is the only way to test measurement code, since real recordings never come with ground truth attached. It is a test of correctness, not evidence about biology; that is what the validation section is for.
@@ -158,6 +191,7 @@ The tests use **synthetic data with exactly known answers** — a sweep built to
 - **Field recordings only.** Whole-cell measures (EPSC amplitude, series resistance, AMPA/NMDA ratio) and the STDP curve need patch-clamp data and are not implemented.
 - **The capture model is a phenomenological sketch**, with parameters chosen to match published behaviour, not fitted to a dataset. It generates predictions; it is not evidence.
 - **No public raw-sweep tagging dataset exists**, so the two-pathway analysis is validated against simulations rather than recordings. If you have such data, I would like to hear from you.
+- **The second-lab validation is of the analysis, not of the measurement.** Both published datasets deposit normalised slope values, not raw sweeps, so they test the time-course and statistics layers. The per-sweep measurement layer is tested against synthetic sweeps with known answers.
 - Statistics are deliberately simple (t-tests, mean ± SEM). Repeated-measures designs need a proper mixed model.
 
 ## References

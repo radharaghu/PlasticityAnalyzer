@@ -51,23 +51,28 @@ def analyze_recording(rec, baseline_len: float = 15.0, windows=((20, 30), (50, 6
     return row
 
 
-def analyze_folder(folder, baseline_len: float = 15.0, windows=((20, 30), (50, 60)),
-                   stim_ms: float = 0.0, induction_min: float | None = None,
-                   protocol: str = "", margin: float = 10.0,
-                   field_windows: FieldWindows = FieldWindows()) -> pd.DataFrame:
-    """Analyse every ``.abf`` and ``.csv`` in ``folder`` (not recursive)."""
+def collect_recordings(folder, stim_ms: float = 0.0, induction_min: float | None = None,
+                       protocol: str = "",
+                       field_windows: FieldWindows = FieldWindows()):
+    """Load every ``.abf`` and ``.csv`` in ``folder`` (not recursive).
+
+    Returns ``(items, problems, sources)`` where each item is
+    ``(Recording, quality_flags | None)``, problems are human-readable strings
+    for files that could not be read, and sources are the files that were.
+    A bad file never stops the others.
+    """
     folder = Path(folder)
     if not folder.is_dir():
         raise NotADirectoryError(f"{folder} is not a directory")
-    rows, problems = [], []
+    items, problems, sources = [], [], []
 
     for path in sorted(folder.glob("*.abf")):
         try:
             rec, measures = recording_from_abf(
                 path, stim_ms=stim_ms, induction_min=induction_min, protocol=protocol,
                 windows=field_windows, slice_id=path.stem)
-            rows.append(analyze_recording(rec, baseline_len, windows, margin,
-                                          quality_flags(measures)))
+            items.append((rec, quality_flags(measures)))
+            sources.append(path)
         except Exception as exc:  # keep going; report at the end
             problems.append(f"{path.name}: {exc}")
 
@@ -77,9 +82,27 @@ def analyze_folder(folder, baseline_len: float = 15.0, windows=((20, 30), (50, 6
         events = path.with_name(path.stem + "_events.csv")
         try:
             for rec in load_slope_table(path, events if events.exists() else None):
-                rows.append(analyze_recording(rec, baseline_len, windows, margin))
+                items.append((rec, None))
+            sources.append(path)
         except Exception as exc:
             problems.append(f"{path.name}: {exc}")
+
+    return items, problems, sources
+
+
+def analyze_folder(folder, baseline_len: float = 15.0, windows=((20, 30), (50, 60)),
+                   stim_ms: float = 0.0, induction_min: float | None = None,
+                   protocol: str = "", margin: float = 10.0,
+                   field_windows: FieldWindows = FieldWindows()) -> pd.DataFrame:
+    """Analyse every ``.abf`` and ``.csv`` in ``folder`` (not recursive)."""
+    items, problems, _ = collect_recordings(folder, stim_ms, induction_min,
+                                            protocol, field_windows)
+    rows = []
+    for rec, flags in items:
+        try:
+            rows.append(analyze_recording(rec, baseline_len, windows, margin, flags))
+        except Exception as exc:
+            problems.append(f"{rec.slice_id}: {exc}")
 
     df = pd.DataFrame(rows)
     df.attrs["problems"] = problems

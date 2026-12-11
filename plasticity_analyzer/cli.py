@@ -1,6 +1,8 @@
 """Command-line interface.
 
     plasticity-analyzer analyze DIR      analyse a folder of .abf sweeps or .csv slope tables
+    plasticity-analyzer report DIR       the same analysis as a self-contained HTML report,
+                                         stamped with the parameters and input checksums
     plasticity-analyzer protocols        list registered induction protocols
     plasticity-analyzer stc-demo         simulate a two-pathway tagging experiment (synthetic
                                          data) and explain the result; a teaching/demo tool
@@ -14,6 +16,7 @@ from . import __version__
 from .analyze import analyze_folder, summarise_groups
 from .core import protocols
 from .core.stc import analyze_stc
+from .report import write_report
 from .utils.synthetic import make_stc_experiment
 
 
@@ -40,6 +43,22 @@ def _analyze(args):
     if args.csv:
         df.to_csv(args.csv, index=False)
         print(f"\nPer-recording results written to {args.csv}")
+
+
+def _report(args):
+    windows = tuple(tuple(float(x) for x in w.split("-")) for w in args.windows)
+    data = write_report(args.folder, args.out, title=args.title,
+                        baseline_len=args.baseline, windows=windows,
+                        stim_ms=args.stim_ms, induction_min=args.induction_min,
+                        protocol=args.protocol, margin=args.margin)
+    for problem in data.problems:
+        print(f"  skipped {problem}")
+    unstable = int((~data.table["baseline_stable"]).sum()) if len(data.table) else 0
+    print(f"{len(data.table)} recordings from {len(data.sources)} file(s); "
+          f"{unstable} with an unstable baseline")
+    print(f"Report written to {args.out}")
+    print("It records the parameters, the package version and a SHA-256 of every "
+          "input file, so the numbers can be checked against the same data later.")
 
 
 def _protocols(_args):
@@ -114,6 +133,23 @@ def main(argv=None):
                    help="percent away from 100 needed to call LTP/LTD (default 10)")
     a.add_argument("--csv", help="also write the per-recording table here")
     a.set_defaults(func=_analyze)
+
+    r = sub.add_parser("report", help="write a self-contained HTML analysis report")
+    r.add_argument("folder", help="folder holding .abf files and/or .csv slope tables")
+    r.add_argument("-o", "--out", default="report.html", help="output .html path")
+    r.add_argument("--title", default="Plasticity analysis report")
+    r.add_argument("--induction-min", type=float, default=None,
+                   help="when induction was given, if there is no events file")
+    r.add_argument("--protocol", default="", help="protocol name, e.g. theta_burst")
+    r.add_argument("--baseline", type=float, default=15.0,
+                   help="baseline length in minutes before induction")
+    r.add_argument("--windows", nargs="+", default=["20-30", "50-60"],
+                   help="windows after induction, in minutes, e.g. 20-30 50-60")
+    r.add_argument("--stim-ms", type=float, default=0.0,
+                   help="stimulus time within each sweep, for .abf files")
+    r.add_argument("--margin", type=float, default=10.0,
+                   help="percent change needed to call LTP or LTD")
+    r.set_defaults(func=_report)
 
     sub.add_parser("protocols", help="list induction protocols").set_defaults(func=_protocols)
     d = sub.add_parser("stc-demo", help="synthetic two-pathway tagging experiment")

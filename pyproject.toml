@@ -26,7 +26,10 @@ dependencies = [
 
 [project.optional-dependencies]
 abf = ["pyabf>=2.3"]
-dev = ["pytest>=7", "pyflakes>=3"]
+excel = ["openpyxl>=3.0"]
+# dev pulls in every optional reader, so the full suite runs in CI rather
+# than quietly skipping the format tests.
+dev = ["pytest>=7", "pyflakes>=3", "pyabf>=2.3", "openpyxl>=3.0"]
 
 [project.scripts]
 plasticity-analyzer = "plasticity_analyzer.cli:main"

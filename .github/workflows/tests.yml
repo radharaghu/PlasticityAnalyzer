@@ -21,6 +21,15 @@ jobs:
       - name: Install
         run: pip install -e ".[dev]"
       - name: Lint
-        run: python -m pyflakes plasticity_analyzer tests
+        run: python -m pyflakes plasticity_analyzer tests examples
       - name: Test
-        run: pytest -q
+        shell: bash
+        run: |
+          set -o pipefail
+          pytest -q -rs | tee result.txt
+          # A skip here means an optional reader is missing, so the badge would
+          # be green without the .abf or Excel tests ever running.
+          if grep -q skipped result.txt; then
+            echo "::error::a test was skipped - an optional dependency is missing"
+            exit 1
+          fi
